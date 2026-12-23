@@ -7,7 +7,8 @@
 <meta name="description" content="3D cricket game: toss, batting and bowling, DRS with spike and ball tracking, 12 stadiums, green, dry and flat pitches, career mode. Free, no download.">
 <meta property="og:title" content="Cricket 3D"><meta property="og:description" content="Bat, bowl and win the league. Free 3D cricket in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%8F%8F%3C/text%3E%3C/svg%3E">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cricket 3D"><meta name="theme-color" content="#071226">
 <style>
 :root{--gold:#ffd54a;--ink:#071226;--k:1}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1a30;font-family:Roboto,"Segoe UI",Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -104,7 +105,7 @@ input{user-select:text;-webkit-user-select:text;touch-action:auto;font-family:in
 .logo{font-size:46px;letter-spacing:2px;margin:0;font-weight:900;font-style:italic;color:#fff;text-shadow:0 3px 0 #0b2a5a,0 8px 22px rgba(0,0,0,.6)}.logo span{color:var(--gold)}
 .sub{color:#bfe3ff;font-weight:800;letter-spacing:4px;font-size:12px;margin:2px 0 16px;text-transform:uppercase}
 #menu{background:linear-gradient(180deg,rgba(5,14,32,0) 30%,rgba(5,14,32,.9));justify-content:flex-end;padding-bottom:22px}#menu>:first-child{margin-top:auto}#menu>:last-child{margin-bottom:0}#help{font-size:12.5px;opacity:.95}
-#menu>#mtop{position:absolute;top:12px;right:12px;margin:0}
+#menu>#mtop{position:absolute;top:12px;right:12px;margin:0;display:flex;gap:8px}#mtop button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:10px 14px}
 /* setup: live view of the ground above, choices below */
 .scr.prev{background:linear-gradient(180deg,rgba(5,14,32,0) 26%,rgba(5,14,32,.5) 40%);padding:0;justify-content:flex-end;overflow:hidden}
 .pan{width:100%;box-sizing:border-box;max-height:60vh;overflow:auto;background:rgba(6,16,36,.9);border-radius:22px 22px 0 0;padding:14px 12px 12px;box-shadow:0 -8px 30px rgba(0,0,0,.4)}
@@ -143,6 +144,15 @@ body.six #btns,body.six #bbtns,body.six #joy,body.six #cbtns,body.six #camB,body
 body.close #msg{top:62%}
 #field{align-content:center;justify-items:center}#fDone{min-width:180px;margin-top:6px}
 #load{background:radial-gradient(circle at 50% 40%,#143a7a,#071226 70%)}
+/* keep clear of the camera hole and round corners when the game fills the whole phone */
+html,body{overscroll-behavior:none}
+#gear,#camB,#hud,#joy,#cbtns,#hint,#comm{margin-left:env(safe-area-inset-left,0px)}
+#mapw,#btns,#bbtns,#swapB{margin-right:env(safe-area-inset-right,0px)}
+#gear,#camB,#hud,#mapw,#comm,#binfo,#meter,#dtop{margin-top:env(safe-area-inset-top,0px)}
+#joy,#cbtns,#btns,#bbtns,#swapB,#hint{margin-bottom:env(safe-area-inset-bottom,0px)}
+.scr{border:0 solid transparent;border-width:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#set .mgrid>#sLeave{grid-column:1/-1}
+@media (max-height:430px){#set .mgrid{gap:7px 14px}#set .big{padding:8px 14px}#mtop button{padding:7px 11px;font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -180,7 +190,7 @@ body.close #msg{top:62%}
 <div class="scr mid" id="load" style="display:flex;z-index:8"><h1 class="logo">CRICKET <span>3D</span></h1><div class="sub">Loading...</div></div>
 <div class="scr mid" id="menu">
   <h1 class="logo">CRICKET <span>3D</span></h1><div class="sub">Pro League &#127951;</div>
-  <div id="mtop"><button class="small" id="bSnd"></button></div>
+  <div id="mtop"><button class="small" id="bFs"></button><button class="small" id="bSnd"></button></div>
   <div class="mgrid">
   <button class="big" id="bQM">&#9889; Quick Match</button>
   <button class="big" id="bCR">&#127942; Career</button>
@@ -255,6 +265,7 @@ body.close #msg{top:62%}
   <h2>Settings</h2>
   <div class="mgrid">
   <button class="big" id="sRes">Resume</button>
+  <button class="big alt" id="sFs">Full screen: OFF</button>
   <button class="big alt" id="sFld">Field dekho</button>
   <button class="big alt" id="sSnd">Sound: ON</button>
   <button class="big alt" id="sCom">Commentary: Voice</button>
@@ -2690,6 +2701,7 @@ document.querySelectorAll('#btns button').forEach((b) =>
 const ak = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.key.toLowerCase() === 'f' && fsOk && !e.repeat) fullToggle();
   if (ak[e.key]) { jx = ak[e.key][0]; jy = ak[e.key][1]; }
   const a = { z: 'hit', x: 'ground', b: 'back', c: 'adv', n: 'defend', v: 'leave' }[e.key.toLowerCase()];
   if (a && !paused) action(a);
@@ -2743,10 +2755,28 @@ $('sCom').onclick = () => {
   if (voiceMode === 0) { $('comm').style.opacity = 0; try { speechSynthesis.cancel(); } catch (e) {} }
 };
 
-addEventListener('resize', () => {
-  cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
-  ren.setSize(innerWidth, innerHeight);
-});
+// ---------- full screen: starts with the first button, can be switched in the menu and in the settings ----------
+const fsRoot = document.documentElement, fsReq = fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen, fsOk = !!fsReq && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let fsWant = true; try { fsWant = localStorage.getItem('c3dfs') !== '0'; } catch (e) {}
+const quiet = (f) => { try { const r = f(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
+function fullOn() { if (fsOk && !fsOn()) quiet(() => fsReq.call(fsRoot, { navigationUI: 'hide' })); }
+function fullToggle() {
+  fsWant = !fsOn(); try { localStorage.setItem('c3dfs', fsWant ? '1' : '0'); } catch (e) {}
+  if (fsWant) fullOn(); else quiet(() => (document.exitFullscreen || document.webkitExitFullscreen).call(document));
+}
+function fsLabel() {
+  const on = fsOn(); $('bFs').innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + (on ? 'M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6' : 'M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6') + '"/></svg> ' + (on ? 'Band karo' : 'Full screen');
+  $('sFs').textContent = 'Full screen: ' + (on ? 'ON' : 'OFF');
+}
+$('bFs').style.display = $('sFs').style.display = fsOk ? '' : 'none'; $('bFs').onclick = $('sFs').onclick = fullToggle; fsLabel();
+document.querySelectorAll('#menu .mgrid button, #bStart, #bTStart, #bBStart, #bCPlay').forEach((b) => b.addEventListener('click', () => { if (fsWant) fullOn(); }));
+function fit() {                                             // the picture always fills the whole window
+  const w = innerWidth, h = innerHeight; if (!w || !h || (fit.w === w && fit.h === h)) return; fit.w = w; fit.h = h;
+  cam.aspect = w / h; cam.updateProjectionMatrix(); ren.setSize(w, h); camCut = true;
+}
+const refit = () => { fit(); setTimeout(fit, 250); setTimeout(fit, 800); };
+addEventListener('resize', fit); addEventListener('orientationchange', refit);
+['fullscreenchange', 'webkitfullscreenchange'].forEach((e) => document.addEventListener(e, () => { fsLabel(); refit(); }));
 
 scene.traverse((o) => { if (o.isMesh && !o.userData.ns) o.castShadow = true; });
 [bShirt, bHips, bFace].concat(armM, legM, padM).forEach((m) => { m.receiveShadow = true; }); ground.receiveShadow = true;
